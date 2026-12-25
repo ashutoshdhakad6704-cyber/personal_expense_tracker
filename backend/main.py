@@ -1,24 +1,25 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
+from sqlalchemy.orm import Session
+from sqlalchemy import select, func
+
+from backend.database import engine, Base, get_db
+from backend.models import ExpenseModel
 from backend.schemas import Expense
+
+
+Base.metadata.create_all(bind=engine)
 
 app = FastAPI()
 
-expenses = [
-    {
-        "id": 1,
-        "name": "Lunch",
-        "amount": 150,
-        "category": "Food",
-        "date": "2026-12-26"
-    },
-    {
-        "id": 2,
-        "name": "Bus Ticket",
-        "amount": 50,
-        "category": "Travel",
-        "date": "2026-12-26"
+
+def to_dict(expense):
+    return {
+        "id": expense.id,
+        "name": expense.name,
+        "amount": expense.amount,
+        "category": expense.category,
+        "date": expense.date
     }
-]
 
 
 @app.get("/")
@@ -27,84 +28,108 @@ def home():
 
 
 @app.get("/expenses")
-def get_expenses():
-    return expenses
+def get_expenses(db: Session = Depends(get_db)):
+
+    expenses = db.scalars(
+        select(ExpenseModel)
+    ).all()
+
+    return [to_dict(expense) for expense in expenses]
 
 
 @app.get("/expenses/total")
-def get_total():
-    total = 0
+def get_total(db: Session = Depends(get_db)):
 
-    for expense in expenses:
-        total += expense["amount"]
+    total = db.scalar(
+        select(func.sum(ExpenseModel.amount))
+    )
 
-    return {"total": total}
+    return {"total": total or 0}
 
 
 @app.get("/expenses/{expense_id}")
-def get_expense(expense_id: int):
+def get_expense(
+    expense_id: int,
+    db: Session = Depends(get_db)
+):
 
-    for expense in expenses:
-        if expense["id"] == expense_id:
-            return expense
+    expense = db.get(ExpenseModel, expense_id)
 
-    raise HTTPException(
-        status_code=404,
-        detail="Expense not found"
-    )
+    if expense is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Expense not found"
+        )
+
+    return to_dict(expense)
 
 
 @app.post("/expenses", status_code=201)
-def add_expense(expense: Expense):
+def add_expense(
+    expense: Expense,
+    db: Session = Depends(get_db)
+):
 
-    new_expense = expense.model_dump(mode="json")
+    new_expense = ExpenseModel(
+        **expense.model_dump()
+    )
 
-    new_expense["id"] = max(
-        (e["id"] for e in expenses), default=0
-    ) + 1
-
-    expenses.append(new_expense)
+    db.add(new_expense)
+    db.commit()
+    db.refresh(new_expense)
 
     return {
         "message": "Expense added successfully",
-        "expense": new_expense
+        "expense": to_dict(new_expense)
     }
 
 
 @app.put("/expenses/{expense_id}")
-def update_expense(expense_id: int, updated_expense: Expense):
+def update_expense(
+    expense_id: int,
+    updated_expense: Expense,
+    db: Session = Depends(get_db)
+):
 
-    for expense in expenses:
-        if expense["id"] == expense_id:
+    expense = db.get(ExpenseModel, expense_id)
 
-            expense.update(
-                updated_expense.model_dump(mode="json")
-            )
+    if expense is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Expense not found"
+        )
 
-            return {
-                "message": "Expense updated successfully",
-                "expense": expense
-            }
+    expense.name = updated_expense.name
+    expense.amount = updated_expense.amount
+    expense.category = updated_expense.category
+    expense.date = updated_expense.date
 
-    raise HTTPException(
-        status_code=404,
-        detail="Expense not found"
-    )
+    db.commit()
+    db.refresh(expense)
+
+    return {
+        "message": "Expense updated successfully",
+        "expense": to_dict(expense)
+    }
 
 
 @app.delete("/expenses/{expense_id}")
-def delete_expense(expense_id: int):
+def delete_expense(
+    expense_id: int,
+    db: Session = Depends(get_db)
+):
 
-    for expense in expenses:
-        if expense["id"] == expense_id:
+    expense = db.get(ExpenseModel, expense_id)
 
-            expenses.remove(expense)
+    if expense is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Expense not found"
+        )
 
-            return {
-                "message": "Expense deleted successfully"
-            }
+    db.delete(expense)
+    db.commit()
 
-    raise HTTPException(
-        status_code=404,
-        detail="Expense not found"
-    )
+    return {
+        "message": "Expense deleted successfully"
+    }
