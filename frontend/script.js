@@ -16,6 +16,20 @@ const message = document.getElementById("message");
 
 let editingId = null;
 
+let allExpenses = [];
+
+const searchInput = document.getElementById("search-input");
+
+const categoryFilter = document.getElementById("category-filter");
+
+const monthFilter = document.getElementById("month-filter");
+
+const clearFilters = document.getElementById("clear-filters");
+
+const categoryChart = document.getElementById("category-chart");
+
+const filterCount = document.getElementById("filter-count");
+
 
 // Format currency
 function formatCurrency(amount) {
@@ -61,17 +75,157 @@ async function apiRequest(url, options = {}) {
 // Fetch all expenses
 async function loadExpenses() {
 
-    const expenses = await apiRequest(API_URL);
+    allExpenses = await apiRequest(API_URL);
 
-    const total = await apiRequest(API_URL + "/total");
+    populateCategories();
 
-    displayExpenses(expenses);
+    applyFilters();
+}
 
-    totalAmount.textContent = formatCurrency(total.total);
+function populateCategories() {
+
+    const selectedCategory = categoryFilter.value;
+
+    const categories = [
+        ...new Set(allExpenses.map(expense => expense.category))
+    ];
+
+    categoryFilter.replaceChildren(
+        new Option("All Categories", "")
+    );
+
+    categories.sort().forEach(category => {
+
+        categoryFilter.add(
+            new Option(category, category)
+        );
+
+    });
+
+    if (categories.includes(selectedCategory)) {
+        categoryFilter.value = selectedCategory;
+    }
+}
+
+function applyFilters() {
+
+    const search = searchInput.value.trim().toLowerCase();
+
+    const category = categoryFilter.value;
+
+    const month = monthFilter.value;
+
+    const filteredExpenses = allExpenses.filter(expense => {
+
+        const matchesSearch = expense.name
+            .toLowerCase()
+            .includes(search);
+
+        const matchesCategory =
+            category === "" || expense.category === category;
+
+        const matchesMonth =
+            month === "" || expense.date.startsWith(month);
+
+        return matchesSearch
+            && matchesCategory
+            && matchesMonth;
+    });
+
+    displayExpenses(filteredExpenses);
+
+    updateSummary(filteredExpenses);
+
+    displayCategoryChart(filteredExpenses);
+
+    filterCount.textContent =
+        `Showing ${filteredExpenses.length} of ${allExpenses.length} expenses`;
+}
+
+function updateSummary(expenses) {
+
+    const total = expenses.reduce(
+        (sum, expense) => sum + expense.amount,
+        0
+    );
+
+    totalAmount.textContent = formatCurrency(total);
 
     totalCount.textContent = expenses.length;
 }
 
+function displayCategoryChart(expenses) {
+
+    categoryChart.replaceChildren();
+
+    if (expenses.length === 0) {
+
+        const message = document.createElement("p");
+
+        message.className = "empty-chart";
+
+        message.textContent = "No spending data available.";
+
+        categoryChart.appendChild(message);
+
+        return;
+    }
+
+    const categoryTotals = new Map();
+
+    let total = 0;
+
+    expenses.forEach(expense => {
+
+        const previousAmount =
+            categoryTotals.get(expense.category) || 0;
+
+        categoryTotals.set(
+            expense.category,
+            previousAmount + expense.amount
+        );
+
+        total += expense.amount;
+    });
+
+    const sortedCategories = [...categoryTotals.entries()]
+        .sort((a, b) => b[1] - a[1]);
+
+    sortedCategories.forEach(([category, amount]) => {
+
+        const percentage = total > 0
+            ? (amount / total) * 100
+            : 0;
+
+        const item = document.createElement("div");
+        item.className = "chart-item";
+
+        const label = document.createElement("div");
+        label.className = "chart-label";
+
+        const categoryName = document.createElement("span");
+        categoryName.textContent = category;
+
+        const categoryAmount = document.createElement("span");
+        categoryAmount.textContent =
+            `${formatCurrency(amount)} (${percentage.toFixed(1)}%)`;
+
+        label.append(categoryName, categoryAmount);
+
+        const track = document.createElement("div");
+        track.className = "chart-track";
+
+        const bar = document.createElement("div");
+        bar.className = "chart-bar";
+        bar.style.width = percentage + "%";
+
+        track.appendChild(bar);
+
+        item.append(label, track);
+
+        categoryChart.appendChild(item);
+    });
+}
 
 // Display expenses in the HTML table
 function displayExpenses(expenses) {
@@ -268,6 +422,23 @@ cancelButton.addEventListener("click", () => {
 
     showMessage("Editing cancelled.");
 
+});
+
+searchInput.addEventListener("input", applyFilters);
+
+categoryFilter.addEventListener("change", applyFilters);
+
+monthFilter.addEventListener("change", applyFilters);
+
+clearFilters.addEventListener("click", () => {
+
+    searchInput.value = "";
+
+    categoryFilter.value = "";
+
+    monthFilter.value = "";
+
+    applyFilters();
 });
 
 

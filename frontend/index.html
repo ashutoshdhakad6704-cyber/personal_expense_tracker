@@ -23,7 +23,7 @@
         <section class="summary">
 
             <div class="card">
-                <h3>Total Expenses</h3>
+                <h3>Total Expenses shown</h3>
                 <h2 id="total-amount">₹0.00</h2>
             </div>
 
@@ -93,7 +93,41 @@
 
         <section class="panel">
 
+            <section class="panel">
+
+    <h2>Spending by Category</h2>
+
+    <div id="category-chart"></div>
+
+</section>
+
             <h2>Expense History</h2>
+            <div class="filters">
+
+    <input
+        type="search"
+        id="search-input"
+        placeholder="Search expense by name..."
+        aria-label="Search expenses"
+    >
+
+    <select id="category-filter" aria-label="Filter category">
+        <option value="">All Categories</option>
+    </select>
+
+    <input
+        type="month"
+        id="month-filter"
+        aria-label="Filter month"
+    >
+
+    <button type="button" id="clear-filters">
+        Clear Filters
+    </button>
+
+</div>
+
+<p id="filter-count"></p>
 
             <div class="table-container">
 
