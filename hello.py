@@ -17,7 +17,7 @@ def add_expense(expenses):
     date = input("Enter date (YYYY-MM-DD): ")
 
     expense = {
-        "id": len(expenses) + 1,
+        "id": max((e["id"] for e in expenses), default=0) + 1,
         "name": name,
         "amount": amount,
         "category": category,
@@ -49,6 +49,48 @@ def total_expenses(expenses):
         total += expense["amount"]
     print(f"Total Expenses: Rs. {total:.2f}")
 
+def update_expenses(expenses):
+    if not expenses:
+        print("No expenses found!")
+        return 
+    
+    view_expenses(expenses)
+    expense_id = int(input("Enter expense ID to update: "))
+
+    for expense in expenses:
+        if expense["id"] == expense_id:
+            name = input("Enter new expense name: ")
+            amount = float(input("Enter new amount: "))
+            category = input("Enter new category: ")
+            date = input("Enter new date (YYYY-MM-DD): ")
+
+            expense["name"] = name
+            expense["amount"] = amount
+            expense["category"] = category
+            expense["date"] = date
+
+            print("Expense updated successfully!")
+            return
+
+    print("Expense ID not found!")
+
+def delete_expense(expenses):
+    if not expenses:
+        print("No expenses found!")
+        return
+
+    view_expenses(expenses)
+
+    expense_id = int(input("Enter expense ID to delete: "))
+
+    for expense in expenses:
+        if expense["id"] == expense_id:
+            expenses.remove(expense)
+            print("Expense deleted successfully!")
+            return
+
+    print("Expense ID not found!")
+
 def main():
     print("Welcome to Personal Expense Tracker!")
     expenses = []
@@ -69,7 +111,7 @@ def main():
 
         elif choice == "5":
             total_expenses(expenses)
-            
+
         elif choice == "6":
             print("Exiting application")
             break
