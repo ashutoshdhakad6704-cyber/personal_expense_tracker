@@ -1,3 +1,9 @@
+import json
+from pathlib import Path
+
+FILE_NAME = Path(__file__).parent / "expenses.json"
+
+
 from datetime import datetime
 import math
 
@@ -85,6 +91,7 @@ def add_expense(expenses):
     }
 
     expenses.append(expense)
+    save_expenses(expenses)
     print("Expense added successfully!")
 
 
@@ -120,6 +127,7 @@ def update_expense(expenses):
             expense["category"] = get_text("Enter new category: ")
             expense["date"] = get_date("Enter new date: ")
 
+            save_expenses(expenses)
             print("Expense updated successfully!")
             return
 
@@ -148,6 +156,7 @@ def delete_expense(expenses):
 
             return
 
+    save_expenses(expenses)
     print("Expense ID not found!")
 
 
@@ -159,10 +168,21 @@ def total_expenses(expenses):
 
     print(f"Total Expenses: Rs. {total:.2f}")
 
+def save_expenses(expenses):
+    with open(FILE_NAME, "w", encoding="utf-8") as file:
+        json.dump(expenses, file, indent=4)
+
+def load_expenses():
+    try:
+        with open(FILE_NAME, "r", encoding="utf-8") as file:
+            return json.load(file)
+
+    except FileNotFoundError:
+        return []
 
 def main():
-    expenses = []
-
+    expenses = load_expenses()
+    
     print("Welcome to Personal Expense Tracker!")
 
     while True:
