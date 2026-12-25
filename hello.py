@@ -1,5 +1,5 @@
 def show_menu():
-    print("================================")
+    print("\n================================")
     print("    PERSONAL EXPENSE TRACKER")
     print("================================")
     print("1. Add Expense")
@@ -10,16 +10,34 @@ def show_menu():
     print("6. Exit")
     print("================================")
 
+def add_expense(expenses):
+    name = input("Enter expense name: ")
+    amount = float(input("Enter amount: "))
+    category = input("Enter category: ")
+    date = input("Enter date (YYYY-MM-DD): ")
+
+    expense = {
+        "id": len(expenses) + 1,
+        "name": name,
+        "amount": amount,
+        "category": category,
+        "date": date
+    }
+
+    expenses.append(expense)
+    print("Expense added successfully!")
+
+
 
 def main():
     print("Welcome to Personal Expense Tracker!")
+    expenses = []
     while True:
         show_menu()
         choice = input("Enter you choice: ")
 
         if choice == "1":
-            print("Adding expense...")
-
+            add_expense(expenses)
         elif choice == "2":
             print("Viewing expenses...")
 
