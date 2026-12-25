@@ -1,4 +1,5 @@
 from fastapi import FastAPI, HTTPException
+from backend.schemas import Expense
 
 app = FastAPI()
 
@@ -7,13 +8,15 @@ expenses = [
         "id": 1,
         "name": "Lunch",
         "amount": 150,
-        "category": "Food"
+        "category": "Food",
+        "date": "2026-12-26"
     },
     {
         "id": 2,
         "name": "Bus Ticket",
         "amount": 50,
-        "category": "Travel"
+        "category": "Travel",
+        "date": "2026-12-26"
     }
 ]
 
@@ -52,29 +55,31 @@ def get_expense(expense_id: int):
 
 
 @app.post("/expenses", status_code=201)
-def add_expense(expense: dict):
+def add_expense(expense: Expense):
 
-    expense["id"] = max(
+    new_expense = expense.model_dump(mode="json")
+
+    new_expense["id"] = max(
         (e["id"] for e in expenses), default=0
     ) + 1
 
-    expenses.append(expense)
+    expenses.append(new_expense)
 
     return {
         "message": "Expense added successfully",
-        "expense": expense
+        "expense": new_expense
     }
 
 
 @app.put("/expenses/{expense_id}")
-def update_expense(expense_id: int, updated_expense: dict):
+def update_expense(expense_id: int, updated_expense: Expense):
 
     for expense in expenses:
         if expense["id"] == expense_id:
 
-            expense["name"] = updated_expense["name"]
-            expense["amount"] = updated_expense["amount"]
-            expense["category"] = updated_expense["category"]
+            expense.update(
+                updated_expense.model_dump(mode="json")
+            )
 
             return {
                 "message": "Expense updated successfully",
