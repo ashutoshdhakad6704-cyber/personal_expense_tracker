@@ -34,7 +34,7 @@ def main():
     expenses = []
     while True:
         show_menu()
-        choice = input("Enter you choice: ")
+        choice = input("Enter your choice: ")
 
         if choice == "1":
             add_expense(expenses)
