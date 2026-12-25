@@ -1,3 +1,7 @@
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+
 from fastapi import FastAPI, HTTPException, Depends
 from sqlalchemy.orm import Session
 from sqlalchemy import select, func
@@ -10,6 +14,18 @@ from backend.schemas import Expense
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI()
+FRONTEND_DIR = Path(__file__).parent.parent / "frontend"
+
+app.mount(
+    "/static",
+    StaticFiles(directory=FRONTEND_DIR),
+    name="static"
+)
+
+
+@app.get("/dashboard", include_in_schema=False)
+def dashboard():
+    return FileResponse(FRONTEND_DIR / "index.html")
 
 
 def to_dict(expense):
