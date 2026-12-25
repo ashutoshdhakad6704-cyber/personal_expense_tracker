@@ -27,7 +27,27 @@ def add_expense(expenses):
     expenses.append(expense)
     print("Expense added successfully!")
 
+def view_expenses(expenses):
+    if not expenses:
+        print("No expenses found!")
+        return
 
+    print("\n========== ALL EXPENSES ==========")
+
+    for expense in expenses:
+        print(f"ID: {expense['id']}")
+        print(f"Name: {expense['name']}")
+        print(f"Amount: Rs. {expense['amount']:.2f}")
+        print(f"Category: {expense['category']}")
+        print(f"Date: {expense['date']}")
+        print("----------------------------------")
+
+def total_expenses(expenses):
+    total = 0
+
+    for expense in expenses:
+        total += expense["amount"]
+    print(f"Total Expenses: Rs. {total:.2f}")
 
 def main():
     print("Welcome to Personal Expense Tracker!")
@@ -39,7 +59,7 @@ def main():
         if choice == "1":
             add_expense(expenses)
         elif choice == "2":
-            print("Viewing expenses...")
+            view_expenses(expenses)
 
         elif choice == "3":
             print("Updating expenses...")
@@ -48,8 +68,8 @@ def main():
             print("Deleting expenses...")
 
         elif choice == "5":
-            print("Calculating total expenses...")
-
+            total_expenses(expenses)
+            
         elif choice == "6":
             print("Exiting application")
             break
